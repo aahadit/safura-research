@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "btf"
+version = "0.1.0"
+description = "Attention-guided gated fusion of MobileNetV3-Large and EfficientNetV2-B3 for four-class brain tumor MRI"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]

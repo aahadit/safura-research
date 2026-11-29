@@ -1,0 +1,7 @@
+# Only packages the Colab image may lack. TensorFlow, Keras, NumPy, pandas, Pillow,
+# h5py and scikit-learn come from Colab and are recorded in protocol/env_lock.json
+# instead of being reinstalled (see src/btf/env.py).
+imagehash==4.3.2
+kagglehub==1.0.3
+pyyaml==6.0.4
+requests>=2.31

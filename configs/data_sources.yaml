@@ -1,0 +1,51 @@
+# Pinned data sources for Step 1 (notebook 00).
+# Every archive is checked against the size and checksum its host publishes;
+# every dataset is checked against the image counts below. A mismatch stops the notebook.
+# Checked 25 Nov 2026 against the Kaggle, figshare and Mendeley Data APIs.
+
+kaggle_nickparvar:
+  role: development and internal test
+  host: kaggle
+  handle: masoudnickparvar/brain-tumor-mri-dataset
+  # Version 1 = "Initial release", 2021-09-24: the 7,023-image set used in the report and the literature.
+  # Version 2 = "Update 2026-02-13". Do NOT use it for this study.
+  version: 1
+  archive: kaggle_nickparvar_v1.zip          # deterministic re-zip written to Drive by notebook 00
+  expected_counts:                            # split -> label -> images
+    train: {glioma: 1321, meningioma: 1339, notumor: 1595, pituitary: 1457}
+    test:  {glioma: 300,  meningioma: 306,  notumor: 405,  pituitary: 300}
+
+figshare_cheng:
+  role: helper only (patient IDs and tumor masks); never a test set
+  host: figshare
+  article_id: 1512427
+  article_version: 8
+  files:
+    - {name: brainTumorDataPublic_1-766.zip,    url: "https://ndownloader.figshare.com/files/3381290",  bytes: 214401279, md5: 74b949ad33f042e6e103523091cd1428}
+    - {name: brainTumorDataPublic_767-1532.zip, url: "https://ndownloader.figshare.com/files/3381296",  bytes: 217848429, md5: 7e8a875500d2c8a346f270538e29890e}
+    - {name: brainTumorDataPublic_1533-2298.zip, url: "https://ndownloader.figshare.com/files/3381293", bytes: 215563856, md5: 8227bf6080cb71f15a88be8d25c79ae7}
+    - {name: brainTumorDataPublic_2299-3064.zip, url: "https://ndownloader.figshare.com/files/3381302", bytes: 231679762, md5: b378a80d6174e5317d59eb28430c6652}
+    - {name: cvind.mat,       url: "https://ndownloader.figshare.com/files/7005344",  bytes: 5736, md5: 5ea82eb3212c9fcb84290ccf0beb486d}
+    - {name: README_2024.txt, url: "https://ndownloader.figshare.com/files/51340418", bytes: 3303, md5: 4188f7c30957e9673c3611613071bd6e}
+  expected_mat_files: 3064
+
+pmram_raw:
+  role: external test, primary candidate
+  host: mendeley
+  dataset_id: m7w55sw88b
+  dataset_version: 1
+  files:
+    - {name: PMRAM_Raw_Data.zip, url: "https://data.mendeley.com/public-files/datasets/m7w55sw88b/files/92239c50-c554-48a5-8e6e-7d01a22ede01/file_downloaded", bytes: 37728150, sha256: 3ccb020bb1f79052c261950d3628b6d3228bf76df2f394038c2d8753ef4583c9}
+  # "Augmented Data.zip" (6,000 images) is deliberately NOT downloaded.
+  expected_counts:
+    all: {glioma: 400, meningioma: 400, notumor: 400, pituitary: 400}
+
+bdneuro_v8:
+  role: external test, backup candidate (only its screened residue)
+  host: mendeley
+  dataset_id: zwr4ntf94j
+  dataset_version: 8
+  files:
+    - {name: BDNeuro_v8.zip, url: "https://data.mendeley.com/public-files/datasets/zwr4ntf94j/files/2d24ea9a-23e3-4a95-898d-06f8cef24c29/file_downloaded", bytes: 112284346, sha256: 0d8fdb6a88b2c65019c11abfd20e0693ffb7b2296955598202303840b9be0c24}
+  expected_split_totals: {train: 4160, val: 892, test: 889}
+  expected_total: 5941
