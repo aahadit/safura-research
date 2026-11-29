@@ -2,7 +2,11 @@
 
 Code for Safura Ali's study (BSc Hons. with Research, AMU; supervisor Prof. Dr. Tamanna Siddiqui):
 attention-guided gated fusion of MobileNetV3-Large and EfficientNetV2-B3 for four-class brain
-tumor MRI (glioma, meningioma, pituitary, no tumor). Protocol: `protocol/PROTOCOL.md`.
+tumor MRI (glioma, meningioma, pituitary, no tumor).
+
+- **Research protocol** (full method, hypotheses, statistics): [`docs/PROTOCOL_v0.1.md`](docs/PROTOCOL_v0.1.md)
+- **Plan** (datasets and the 14 steps): [`docs/PLAN.md`](docs/PLAN.md)
+- **Decisions log and frozen artefacts:** [`protocol/PROTOCOL.md`](protocol/PROTOCOL.md); deviations: [`protocol/DEVIATIONS.md`](protocol/DEVIATIONS.md)
 
 ## Run in Colab
 Open a notebook straight from this repo, then run all cells. Each notebook mounts Google Drive
@@ -28,6 +32,7 @@ scripts/count_params.py     parameter counts of the L0-L4 ladder
 tests/                      offline tests (pytest)
 notebooks/                  one notebook per step (00 so far)
 protocol/                   PROTOCOL.md (decisions, frozen artefacts), DEVIATIONS.md
+docs/                       snapshots of the research protocol and the plan
 ```
 
 Google Drive (`MyDrive/btf_work/`) holds `data/raw` (downloads, never modified),

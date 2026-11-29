@@ -3,8 +3,8 @@
 Status: **v0.1 draft**. It becomes v1.0 when Prof. Dr. Tamanna Siddiqui signs off the
 changes from the 7th-semester report; tag that commit `protocol-v1.0`.
 
-Full protocol (Claude Doc): https://claude.ai/artifact/5SeeZi8cVYWdpVFfWviizy
-Short plan (datasets and 14 steps): https://claude.ai/artifact/MmjKDjbkLCrTMHKMw4aDti
+Full protocol: `docs/PROTOCOL_v0.1.md` (live Claude Doc: https://claude.ai/artifact/5SeeZi8cVYWdpVFfWviizy)
+Short plan (datasets and 14 steps): `docs/PLAN.md` (live Claude Doc: https://claude.ai/artifact/MmjKDjbkLCrTMHKMw4aDti)
 
 ## Decisions log
 | Date | Decision | Basis |
