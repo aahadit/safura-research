@@ -73,6 +73,18 @@ def test_deterministic_zip_and_verify(tmp_path):
         verify(z1, sha256="0" * 64)
 
 
+def test_ignore_list_and_skipped_report(tmp_path):
+    _img(tmp_path / "train" / "Glioma" / "0.jpg")
+    _img(tmp_path / "train" / "Glioma" / "1.jfif")
+    _img(tmp_path / "model_benchmark.png")
+    (tmp_path / "train" / "Glioma" / "2.avif").write_bytes(b"x")
+    (tmp_path / "README.txt").write_text("readme")
+    df = inventory(tmp_path, "d", ignore=["model_benchmark.png"])
+    assert len(df) == 2                                   # .jpg and .jfif counted
+    assert df.attrs["ignored"] == ["model_benchmark.png"]
+    assert df.attrs["skipped"] == {".avif": 1, ".txt": 1}
+
+
 def test_external_with_unknown_layout_warns(tmp_path):
     layout = Layout(work=tmp_path / "drive", local=tmp_path / "local")
     layout.create()

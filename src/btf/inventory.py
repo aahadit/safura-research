@@ -14,7 +14,7 @@ from PIL import Image
 
 from .hashing import file_digest
 
-IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
+IMAGE_EXTS = {".jpg", ".jpeg", ".jfif", ".png", ".bmp", ".tif", ".tiff", ".webp"}
 LABELS = ("glioma", "meningioma", "notumor", "pituitary")
 
 
@@ -52,15 +52,30 @@ def _skip(rel: Path) -> bool:
     return any(part.startswith(".") or part == "__MACOSX" for part in rel.parts)
 
 
-def inventory(root: Path, dataset: str, with_digest: bool = True) -> pd.DataFrame:
-    """One row per image under `root`. Raises if any image's folders name no class."""
+def inventory(root: Path, dataset: str, with_digest: bool = True,
+              ignore: tuple[str, ...] | list[str] = ()) -> pd.DataFrame:
+    """One row per image under `root`. Raises if any image's folders name no class.
+
+    `ignore` lists file names the dataset ships that are not data (e.g. the authors'
+    charts). Files that are not images are counted by extension in
+    df.attrs["skipped"], so a short count can be traced to its cause.
+    """
     root = Path(root)
-    rows, unlabeled = [], []
+    ignore = set(ignore)
+    rows, unlabeled, ignored = [], [], []
+    skipped: dict[str, int] = {}
     for p in sorted(root.rglob("*")):
-        if not p.is_file() or p.suffix.lower() not in IMAGE_EXTS:
+        if not p.is_file():
             continue
         rel = p.relative_to(root)
         if _skip(rel):
+            continue
+        if p.name in ignore:
+            ignored.append(rel.as_posix())
+            continue
+        if p.suffix.lower() not in IMAGE_EXTS:
+            ext = p.suffix.lower() or "(none)"
+            skipped[ext] = skipped.get(ext, 0) + 1
             continue
         folders = rel.parts[:-1]
         labels = [l for l in (label_of(f) for f in folders) if l]
@@ -87,7 +102,10 @@ def inventory(root: Path, dataset: str, with_digest: bool = True) -> pd.DataFram
         raise ValueError(f"{dataset}: {len(unlabeled)} images with no single class folder, e.g.\n  {sample}")
     if not rows:
         raise ValueError(f"{dataset}: no images found under {root}")
-    return pd.DataFrame(rows)
+    df = pd.DataFrame(rows)
+    df.attrs["skipped"] = dict(sorted(skipped.items()))
+    df.attrs["ignored"] = ignored
+    return df
 
 
 def count_table(df: pd.DataFrame) -> pd.DataFrame:

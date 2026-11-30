@@ -41,6 +41,8 @@ def _record(name: str, cfg: dict, archives: list[dict], df: pd.DataFrame | None,
             rec["counts"] = {s: {k: int(v) for k, v in row.items()}
                              for s, row in count_table(df).to_dict(orient="index").items()}
             rec["unreadable"] = int((df["error"] != "").sum())
+        rec["skipped_non_images"] = df.attrs.get("skipped", {})
+        rec["ignored_files"] = df.attrs.get("ignored", [])
     return rec
 
 
@@ -92,8 +94,10 @@ def fetch_mendeley(name: str, cfg: dict, layout: Layout) -> tuple[pd.DataFrame, 
     for p in paths:
         if p.suffix == ".zip":
             safe_extract(p, local)
-    df = inventory(local, name)
+    df = inventory(local, name, ignore=cfg.get("ignore_files", []))
     problems = []
+    if df.attrs.get("skipped"):
+        problems.append(f"non-image files skipped: {df.attrs['skipped']}")
     if "expected_counts" in cfg:
         problems += check_counts(df, cfg["expected_counts"])
     if "expected_split_totals" in cfg:
@@ -119,6 +123,8 @@ def fetch(name: str, cfg: dict, layout: Layout) -> tuple[pd.DataFrame, dict]:
         rec = _record(name, cfg, _archive_records(cfg), None, [f"inventory failed: {e}"], blocking=False)
     df.to_csv(layout.manifests / f"raw_{name}.csv", index=False)
     print(f"  {rec.get('images', len(df)):,} files inventoried -> manifests/raw_{name}.csv; status {rec['status']}")
+    if rec.get("ignored_files"):
+        print(f"  ignored (listed in config): {', '.join(rec['ignored_files'])}")
     for p in rec["problems"]:
         print(f"    ! {p}")
     return df, rec

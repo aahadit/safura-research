@@ -37,6 +37,8 @@ pmram_raw:
   files:
     - {name: PMRAM_Raw_Data.zip, url: "https://data.mendeley.com/public-files/datasets/m7w55sw88b/files/92239c50-c554-48a5-8e6e-7d01a22ede01/file_downloaded", bytes: 37728150, sha256: 3ccb020bb1f79052c261950d3628b6d3228bf76df2f394038c2d8753ef4583c9}
   # "Augmented Data.zip" (6,000 images) is deliberately NOT downloaded.
+  # First run (29 Nov 2026) found 1,505 images (373/363/396/373), not the 1,600 the
+  # dataset page describes; the skipped-file report on the next run shows why.
   expected_counts:
     all: {glioma: 400, meningioma: 400, notumor: 400, pituitary: 400}
 
@@ -47,5 +49,7 @@ bdneuro_v8:
   dataset_version: 8
   files:
     - {name: BDNeuro_v8.zip, url: "https://data.mendeley.com/public-files/datasets/zwr4ntf94j/files/2d24ea9a-23e3-4a95-898d-06f8cef24c29/file_downloaded", bytes: 112284346, sha256: 0d8fdb6a88b2c65019c11abfd20e0693ffb7b2296955598202303840b9be0c24}
+  # The archive also holds two charts made by the dataset's authors; they are not data.
+  ignore_files: [class_distribution_final.png, model_benchmark.png]
   expected_split_totals: {train: 4160, val: 892, test: 889}
   expected_total: 5941
