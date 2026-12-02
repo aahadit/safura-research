@@ -15,6 +15,7 @@ Open a notebook straight from this repo, then run all cells. Each notebook mount
 | Step | Notebook |
 | --- | --- |
 | 1 · Setup and download | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/00_setup_download.ipynb) |
+| 2–3 · Audit and duplicates | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/01_audit_dedup.ipynb) |
 
 If GitHub is unreachable from Colab, upload this repo as `safura-research.zip` to
 `MyDrive/btf_work/code/` and set `CODE_SOURCE = "drive_zip"` in the notebook.
@@ -28,9 +29,11 @@ src/btf/                    all logic; notebooks only call it
   download.py               verified downloads, safe unzip, deterministic zip
   inventory.py              per-image manifest and count checks
   datasets.py               Step 1: fetch, verify, inventory, record versions
+  dedup.py                  Steps 2-3: pixel digests, pHash (8 flips/rotations), NCC, groups, cleaning
+  audit.py                  Step 2: per-class image statistics and the metadata shortcut probe
 scripts/count_params.py     parameter counts of the L0-L4 ladder
 tests/                      offline tests (pytest)
-notebooks/                  one notebook per step (00 so far)
+notebooks/                  one notebook per step (00, 01 so far)
 protocol/                   PROTOCOL.md (decisions, frozen artefacts), DEVIATIONS.md
 docs/                       snapshots of the research protocol and the plan
 ```
