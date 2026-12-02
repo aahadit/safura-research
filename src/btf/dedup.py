@@ -195,3 +195,114 @@ def clean(manifest: pd.DataFrame, group_ids: np.ndarray) -> pd.DataFrame:
     reps = set(test.drop_duplicates("group_id")["relpath"])
     df["test_rep"] = df["relpath"].isin(reps)
     return df
+
+
+# ---------------------------------------------------------------------------
+# Crop-aligned similarity (added after the first Kaggle run, 2 Dec 2026).
+# On MRI, NCC of 56 px whole-image thumbnails is high for almost any two axial
+# slices (same dark background, same oval head), so it barely separates copies
+# from different scans. These measures compare the head only, cropped and squared
+# (btf.preprocess.brain_square), at 128 px, under the best of the 8 flips/rotations:
+#   rank_corr  correlation of histogram-equalized images: ignores brightness and
+#              contrast changes, which augmented copies often carry;
+#   grad_corr  correlation of gradient magnitude: follows anatomy edges, so it
+#              drops when the slice level or the patient differs.
+
+def _apply_batch(x: np.ndarray, t: str) -> np.ndarray:
+    """The 2-D transforms of `_apply`, on a batch of shape (n, S, S)."""
+    return {
+        "id": lambda a: a,
+        "fliplr": lambda a: a[:, :, ::-1],
+        "flipud": lambda a: a[:, ::-1, :],
+        "rot90": lambda a: np.rot90(a, 1, axes=(1, 2)),
+        "rot180": lambda a: np.rot90(a, 2, axes=(1, 2)),
+        "rot270": lambda a: np.rot90(a, 3, axes=(1, 2)),
+        "transpose": lambda a: a.transpose(0, 2, 1),
+        "antitranspose": lambda a: np.rot90(a, 2, axes=(1, 2)).transpose(0, 2, 1),
+    }[t](x)
+
+
+def _crop_one(path: Path, size: int) -> tuple[np.ndarray, list[int]]:
+    from .preprocess import brain_square
+    with Image.open(path) as im:
+        gray = np.asarray(im.convert("L"))
+    sq = brain_square(gray, size=size)
+    g64 = np.asarray(Image.fromarray(sq).resize((64, 64), Image.LANCZOS))
+    hashes = [_phash64(np.ascontiguousarray(_apply(g64, t))) for t in TRANSFORMS]
+    return sq, hashes
+
+
+def crop_features(root: Path, relpaths: list[str], size: int = 128, workers: int = 4, progress=None):
+    """Per image: head-cropped square (uint8, size x size) and its 8 pHashes."""
+    root = Path(root)
+    sq = np.zeros((len(relpaths), size, size), dtype=np.uint8)
+    hashes = np.zeros((len(relpaths), len(TRANSFORMS)), dtype=np.uint64)
+    with ThreadPoolExecutor(workers) as ex:
+        futures = [ex.submit(_crop_one, root / r, size) for r in relpaths]
+        for k, f in enumerate(futures):
+            sq[k], hashes[k] = f.result()
+            if progress and k % 500 == 0:
+                progress(k, len(relpaths))
+    return sq, hashes
+
+
+def unit_maps(sq: np.ndarray, kind: str) -> np.ndarray:
+    """Zero-mean, unit-norm maps (n, S, S) float32 of the inside of the head only.
+
+    'rank': rank of each pixel's intensity among the head's pixels (so brightness and
+            contrast changes do not matter);
+    'grad': Sobel gradient magnitude, 3 px inside the head outline (the outline itself
+            is shared by nearly every slice and would dominate).
+    Pixels outside are set to the inside mean, so after centring they contribute nothing
+    and two heads are compared on their interiors.
+    """
+    from scipy import ndimage
+    from scipy.stats import rankdata
+    from .preprocess import head_mask
+    out = np.empty(sq.shape, dtype=np.float32)
+    for k, a in enumerate(sq):
+        m = head_mask(a, sigma=1.0)
+        if m.sum() < 0.05 * m.size:
+            m = np.ones_like(m)
+        if kind == "rank":
+            v = np.zeros(a.shape, dtype=np.float32)
+            v[m] = rankdata(a[m]) / m.sum()
+        elif kind == "grad":
+            f = a.astype(np.float32)
+            v = np.hypot(ndimage.sobel(f, 0), ndimage.sobel(f, 1))
+            inner = ndimage.binary_erosion(m, iterations=3)
+            m = inner if inner.sum() >= 0.02 * m.size else m
+        else:
+            raise ValueError(kind)
+        v[~m] = v[m].mean()
+        v = v - v.mean()
+        n = np.linalg.norm(v)
+        out[k] = v / n if n > 0 else v
+    return out
+
+
+def best_transform_corr(i: np.ndarray, j: np.ndarray, U: np.ndarray, batch: int = 2048):
+    """For each pair, the largest correlation of U[i] with U[j] under the 8 transforms, and which."""
+    best = np.full(len(i), -2.0, dtype=np.float32)
+    arg = np.zeros(len(i), dtype=np.int8)
+    for s in range(0, len(i), batch):
+        a, b = U[i[s:s + batch]], U[j[s:s + batch]]
+        for t, name in enumerate(TRANSFORMS):
+            c = np.einsum("nxy,nxy->n", a, _apply_batch(b, name))
+            sl = slice(s, s + len(c))
+            better = c > best[sl]
+            best[sl] = np.where(better, c, best[sl])
+            arg[sl] = np.where(better, t, arg[sl])
+    return best, np.array(TRANSFORMS)[arg]
+
+
+def corr_at(i: np.ndarray, j: np.ndarray, U: np.ndarray, transforms: np.ndarray, batch: int = 2048) -> np.ndarray:
+    """Correlation of U[i] with U[j] under each pair's given transform."""
+    out = np.empty(len(i), dtype=np.float32)
+    transforms = np.asarray(transforms)
+    for name in TRANSFORMS:
+        idx = np.nonzero(transforms == name)[0]
+        for s in range(0, len(idx), batch):
+            k = idx[s:s + batch]
+            out[k] = np.einsum("nxy,nxy->n", U[i[k]], _apply_batch(U[j[k]], name))
+    return out

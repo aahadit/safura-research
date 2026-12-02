@@ -14,6 +14,8 @@ Short plan (datasets and 14 steps): `docs/PLAN.md` (live Claude Doc: https://cla
 | 2026-12-02 | Gate 1 (data part) passed: Kaggle v1 7,023 images (5,712 / 1,311, every class count as in the report); Figshare 3,064 `.mat` files | Notebook 00 output, commit 8fa85e4 |
 | 2026-12-02 | PMRAM "Raw Data.zip" holds 1,505 images (glioma 373, meningioma 363, no tumor 396, pituitary 373), not the 1,600 its dataset page states; no files were skipped. Used as found | Notebook 00 skipped-file report |
 | 2026-12-02 | BDNeuro-MRI v8 holds 5,941 images (4,160 / 892 / 889) as published; its two author charts and three info files (.csv, .md) are not data | Notebook 00 |
+| 2026-12-02 | Metadata alone predicts the class (logistic regression macro-F1 0.712, random forest 0.807; chance 0.25): image size and framing differ by class. Images will be cropped to the head and intensity-normalised per image; the probe is re-run after preprocessing | Notebook 01 shortcut probe |
+| 2026-12-02 | First duplicate rule (whole-image pHash distance ≤ 6 and 56-px thumbnail NCC ≥ 0.95, grouped by union-find) is not adopted: it put 79.6% of test images in a group with a training image and would keep 309 of 1,595 no-tumor training images. Replaced by a head-cropped similarity rule whose threshold is set from notebook 01b; a test image is matched to training images pair by pair, not through chains | Notebook 01 output, commit 778882e |
 | 2026-11-29 | Code repository: public GitHub repo `aahadit/safura-research`; no data or results are committed | Lets Colab clone without a token |
 | 2026-11-25 | External candidates: PMRAM "Raw Data.zip" (primary), BDNeuro-MRI v8 (backup). PMRAM's augmented archive is never downloaded | Protocol, Data section |
 
