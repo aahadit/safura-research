@@ -50,11 +50,17 @@ def class_summary(df: pd.DataFrame) -> pd.DataFrame:
     })
 
 
-def shortcut_probe(df: pd.DataFrame, seed: int = 2026, folds: int = 5) -> dict:
-    """Macro-F1 of metadata-only classifiers under stratified K-fold CV."""
+def shortcut_probe(df: pd.DataFrame, seed: int = 2026, folds: int = 5, features: list | None = None,
+                   groups: np.ndarray | None = None) -> dict:
+    """Macro-F1 of metadata-only classifiers under stratified K-fold CV (grouped when `groups` is given)."""
+    FEATURES = features or globals()["FEATURES"]
     X = df[FEATURES].to_numpy(dtype=float)
     y = df["label"].to_numpy()
-    cv = StratifiedKFold(folds, shuffle=True, random_state=seed)
+    if groups is not None:
+        from sklearn.model_selection import StratifiedGroupKFold
+        splits_ = list(StratifiedGroupKFold(folds, shuffle=True, random_state=seed).split(X, y, groups))
+    else:
+        splits_ = list(StratifiedKFold(folds, shuffle=True, random_state=seed).split(X, y))
     models = {
         "logistic_regression": make_pipeline(StandardScaler(), LogisticRegression(max_iter=5000)),
         "random_forest": RandomForestClassifier(n_estimators=300, random_state=seed, n_jobs=-1),
@@ -63,7 +69,7 @@ def shortcut_probe(df: pd.DataFrame, seed: int = 2026, folds: int = 5) -> dict:
            "chance_macro_f1": round(1 / len(np.unique(y)), 3)}
     for name, model in models.items():
         scores = []
-        for tr, te in cv.split(X, y):
+        for tr, te in splits_:
             model.fit(X[tr], y[tr])
             scores.append(f1_score(y[te], model.predict(X[te]), average="macro"))
         out[name] = {"macro_f1_per_fold": [round(s, 4) for s in scores],
@@ -73,3 +79,22 @@ def shortcut_probe(df: pd.DataFrame, seed: int = 2026, folds: int = 5) -> dict:
     out["random_forest"]["feature_importance"] = dict(
         sorted(zip(FEATURES, np.round(rf.feature_importances_, 4).tolist()), key=lambda kv: -kv[1]))
     return out
+
+
+IMAGE_FEATURES = ["mean", "std", "dark_frac", "p05", "p50", "p95", "head_frac", "head_aspect"]
+
+
+def image_features(X: np.ndarray) -> pd.DataFrame:
+    """Simple per-image statistics of preprocessed 224 x 224 images (what a shortcut could still use after
+    cropping: overall brightness and contrast, how much of the square the head fills, its aspect)."""
+    from .preprocess import head_mask
+    rows = []
+    for a in X:
+        m = head_mask(a, sigma=1.0)
+        ys, xs = np.nonzero(m)
+        h = (ys.max() - ys.min() + 1) if len(ys) else 1
+        w = (xs.max() - xs.min() + 1) if len(xs) else 1
+        p = np.percentile(a, [5, 50, 95])
+        rows.append({"mean": a.mean(), "std": a.std(), "dark_frac": (a < 10).mean(), "p05": p[0], "p50": p[1],
+                     "p95": p[2], "head_frac": m.mean(), "head_aspect": w / h})
+    return pd.DataFrame(rows)

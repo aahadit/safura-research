@@ -60,7 +60,7 @@ def pad_square(a: np.ndarray, value: int = 0) -> np.ndarray:
     return out
 
 
-def brain_square(gray: np.ndarray, size: int | None = None, margin: int = 5) -> np.ndarray:
+def brain_square(gray: np.ndarray, size: int | None = None, margin: int = 5, resample=Image.LANCZOS) -> np.ndarray:
     """Crop a 2-D uint8 image to the head, pad to a centred square, optionally resize."""
     # pad first, so a head touching the border still gets its full margin and the crop's
     # geometry depends on the head alone, not on how the image was framed
@@ -68,5 +68,18 @@ def brain_square(gray: np.ndarray, size: int | None = None, margin: int = 5) -> 
     y0, y1, x0, x1 = brain_bbox(g, margin=margin)
     sq = pad_square(g[y0:y1, x0:x1])
     if size is not None and sq.shape[0] != size:
-        sq = np.asarray(Image.fromarray(sq).resize((size, size), Image.LANCZOS))
+        sq = np.asarray(Image.fromarray(sq).resize((size, size), resample))
     return sq
+
+
+def normalize_intensity(sq: np.ndarray, lo: float = 0.5, hi: float = 99.5) -> np.ndarray:
+    """Per-image intensity standardisation: map the [lo, hi] percentiles of the head's pixels to [0, 255].
+    MRI intensities have no absolute scale, and here the image sources differ by class, so raw brightness
+    could act as a source shortcut (notebook 01's probe)."""
+    m = head_mask(sq, sigma=1.0)
+    if m.mean() < 0.05:
+        m = np.ones_like(m)
+    a, b = np.percentile(sq[m], [lo, hi])
+    if b <= a:
+        return sq.copy()
+    return np.clip((sq.astype(np.float32) - a) * (255.0 / (b - a)), 0, 255).round().astype(np.uint8)

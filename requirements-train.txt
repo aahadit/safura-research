@@ -1,0 +1,3 @@
+# Training notebooks pin Keras to the version in protocol/env_lock.json (recorded 25 Nov 2026 on Colab).
+# Colab later moved to Keras 3.15.1; TensorFlow 2.21.0 and NumPy still match the lock.
+keras==3.13.2
