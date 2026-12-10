@@ -27,6 +27,7 @@ class Recipe:
     batch: int = 32
     mixed_precision: bool = True
     class_weights: bool = False
+    deterministic: bool = True      # keras.utils.set_random_seed + TensorFlow op determinism (protocol)
 
 
 class EpochTimer:
@@ -46,10 +47,14 @@ class EpochTimer:
 
 
 def fit(variant: str, Xtr, ytr, Xva, yva, recipe: Recipe, seed: int, run_dir: Path, weights: str | None = "imagenet",
-        verbose: int = 2) -> dict:
-    """Train one model; writes history.csv, best.weights.h5 and run.json into run_dir. Returns the run record."""
+        verbose: int = 2, meta: dict | None = None) -> dict:
+    """Train one model; writes history.csv, best.weights.h5, val_probs.npy, run.json and a DONE marker into
+    run_dir. Returns the run record (with the trained model under "model")."""
     import keras
+    import tensorflow as tf
     keras.utils.set_random_seed(seed)
+    if recipe.deterministic:
+        tf.config.experimental.enable_op_determinism()
     keras.mixed_precision.set_global_policy("mixed_float16" if recipe.mixed_precision else "float32")
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -85,7 +90,13 @@ def fit(variant: str, Xtr, ytr, Xva, yva, recipe: Recipe, seed: int, run_dir: Pa
              for e in range(len(t2.cb.times))]
 
     import pandas as pd
+    from sklearn.metrics import f1_score
     pd.DataFrame(hist).to_csv(run_dir / "history.csv", index=False)
+    if ckpt.exists():
+        model.load_weights(str(ckpt))           # the checkpoint with the lowest validation loss
+    probs = model.predict(va, verbose=0).astype(np.float32)
+    np.save(run_dir / "val_probs.npy", probs)
+    pred = probs.argmax(1)
     s2 = [h for h in hist if h["stage"] == 2]
     best = min(s2, key=lambda h: h["val_loss"]) if s2 else None
     rec = {"variant": variant, "seed": seed, "recipe": asdict(recipe), "weights": weights,
@@ -93,6 +104,59 @@ def fit(variant: str, Xtr, ytr, Xva, yva, recipe: Recipe, seed: int, run_dir: Pa
            "best_stage2_epoch": best["epoch"] if best else None, "best_val_loss": best["val_loss"] if best else None,
            "best_val_accuracy": best["val_accuracy"] if best else None,
            "seconds_per_epoch_stage1": float(np.median(t1.cb.times)) if t1.cb.times else None,
-           "seconds_per_epoch_stage2": float(np.median(t2.cb.times)) if t2.cb.times else None}
+           "seconds_per_epoch_stage2": float(np.median(t2.cb.times)) if t2.cb.times else None,
+           "seconds_total": float(sum(h["seconds"] for h in hist)),
+           "val_macro_f1": float(f1_score(yva, pred, average="macro")), "val_accuracy": float((pred == yva).mean()),
+           "val_loss_best_weights": float(-np.mean(np.log(np.clip(probs[np.arange(len(yva)), yva], 1e-7, 1)))),
+           **(meta or {})}
     (run_dir / "run.json").write_text(json.dumps(rec, indent=2))
+    (run_dir / "DONE").write_text("ok")
     return {**rec, "model": model}
+
+
+def run_or_load(variant: str, Xtr, ytr, Xva, yva, recipe: Recipe, seed: int, run_dir: Path, **kw) -> dict:
+    """Resumable runner: a run whose folder holds DONE is read back instead of trained again; an unfinished
+    run (no DONE) is started from scratch."""
+    run_dir = Path(run_dir)
+    if (run_dir / "DONE").exists():
+        rec = json.loads((run_dir / "run.json").read_text())
+        rec["resumed"] = True
+        return rec
+    import keras
+    keras.backend.clear_session()
+    rec = fit(variant, Xtr, ytr, Xva, yva, recipe, seed, run_dir, **kw)
+    rec.pop("model", None)
+    keras.backend.clear_session()
+    import gc
+    gc.collect()
+    return rec
+
+
+def run_subprocess(variant: str, seed: int, recipe: Recipe, run_dir: Path, cache: Path, src_dir: Path,
+                   fold: int | None = None, meta: dict | None = None, weights: str = "imagenet") -> dict:
+    """Resumable runner that trains each run in a fresh Python process (memory is released between runs).
+    A run whose folder holds DONE is read back; an unfinished run is started again from scratch."""
+    import os
+    import subprocess
+    import sys
+    run_dir = Path(run_dir)
+    if (run_dir / "DONE").exists():
+        rec = json.loads((run_dir / "run.json").read_text())
+        rec["resumed"] = True
+        return rec
+    cmd = [sys.executable, "-u", "-m", "btf.run_one", "--variant", variant, "--seed", str(seed), "--cache", str(cache),
+           "--run-dir", str(run_dir), "--recipe", json.dumps(asdict(recipe)), "--meta", json.dumps(meta or {}),
+           "--weights", weights or "none"] + (["--fold", str(fold)] if fold is not None else [])
+    env = {**os.environ, "PYTHONPATH": str(src_dir) + os.pathsep + os.environ.get("PYTHONPATH", ""),
+           "TF_CPP_MIN_LOG_LEVEL": "2"}
+    tail = []
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, bufsize=1) as p:
+        for line in p.stdout:
+            tail = (tail + [line])[-40:]
+            if line.startswith("RESULT "):
+                continue
+            if "Epoch" in line or "val_loss" in line or "Error" in line or "error" in line:
+                print(line, end="", flush=True)
+    if p.returncode != 0 or not (run_dir / "DONE").exists():
+        raise RuntimeError(f"run {run_dir.name} failed (exit {p.returncode}):\n" + "".join(tail))
+    return json.loads((run_dir / "run.json").read_text())
