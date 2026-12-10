@@ -16,8 +16,8 @@ Open a notebook straight from this repo, then run all cells. Each notebook mount
 | --- | --- |
 | 1 · Setup and download | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/00_setup_download.ipynb) |
 | 2–3 · Audit and duplicates | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/01_audit_dedup.ipynb) |
-| 2–3 · Duplicate diagnostics (one-off, run 10 Dec; not needed again) |
-| 4 · Link to Figshare (patients, masks) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/02_figshare_link.ipynb) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/01b_dedup_diagnostics.ipynb) |
+| 2–3 · Duplicate diagnostics (one-off, run 10 Dec; not needed again) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/01b_dedup_diagnostics.ipynb) |
+| 4 · Link to Figshare (patients, masks) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/02_figshare_link.ipynb) |
 
 If GitHub is unreachable from Colab, upload this repo as `safura-research.zip` to
 `MyDrive/btf_work/code/` and set `CODE_SOURCE = "drive_zip"` in the notebook.
