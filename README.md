@@ -18,6 +18,7 @@ Open a notebook straight from this repo, then run all cells. Each notebook mount
 | 2–3 · Audit and duplicates | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/01_audit_dedup.ipynb) |
 | 2–3 · Duplicate diagnostics (one-off, run 10 Dec; not needed again) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/01b_dedup_diagnostics.ipynb) |
 | 4 · Link to Figshare (patients, masks) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/02_figshare_link.ipynb) |
+| 5 · Splits and external screen | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03_splits_external.ipynb) |
 
 If GitHub is unreachable from Colab, upload this repo as `safura-research.zip` to
 `MyDrive/btf_work/code/` and set `CODE_SOURCE = "drive_zip"` in the notebook.
@@ -36,6 +37,7 @@ src/btf/                    all logic; notebooks only call it
   preprocess.py             head crop (Otsu head mask, margin, centred square)
   sheets.py                 image sheets of duplicate pairs for checking by eye
   figshare.py               Figshare .mat reader, Kaggle-to-slice links, patient units
+  splits.py                 unit-level stratified split and CV folds
 scripts/count_params.py     parameter counts of the L0-L4 ladder
 tests/                      offline tests (pytest)
 notebooks/                  one notebook per step (00, 01 so far)
