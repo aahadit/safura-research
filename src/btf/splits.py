@@ -37,6 +37,8 @@ def subset_near(sizes: pd.Series, frac: float, rng: np.random.Generator, tries: 
     """Units whose image count is as close as possible to `frac` of the total: the best prefix over
     `tries` random orders. `sizes` maps unit -> number of images."""
     units, v = sizes.index.to_numpy(), sizes.to_numpy()
+    if len(units) == 0:
+        return []
     target = frac * v.sum()
     best, best_err = [], np.inf
     for _ in range(tries):
