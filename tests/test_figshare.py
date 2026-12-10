@@ -26,3 +26,9 @@ def test_units_join_groups_of_one_patient():
     p = pd.Series([["A"], [], ["A"], ["B", "C"], ["C"]])
     u = figshare.units(g, p)
     assert u[0] == u[1] == u[2] and u[3] == u[4] and u[0] != u[3]
+
+
+def test_pid_root():
+    assert figshare.pid_root("MR029209E") == figshare.pid_root("MR029209G") == "MR029209"
+    assert figshare.pid_root("101127") == "101127" and figshare.pid_root("MR052550") == "MR052550"
+    assert figshare.pid_root("") == ""

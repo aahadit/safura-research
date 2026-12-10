@@ -8,6 +8,7 @@ flips/rotations makes the result independent of this choice, and image and mask 
 """
 from __future__ import annotations
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -105,3 +106,11 @@ def units(group_id: pd.Series, pid_sets: pd.Series) -> pd.Series:
     roots = [find(("g", g)) for g in group_id]
     codes = {r: k for k, r in enumerate(dict.fromkeys(roots))}
     return pd.Series([f"u{codes[r]:05d}" for r in roots], index=group_id.index)
+
+
+def pid_root(pid: str) -> str:
+    """Patient ID without a trailing letter suffix: 'MR029209E' and 'MR029209G' -> 'MR029209'.
+    Notebook 03b showed images under such sibling IDs that are the same slice, so siblings are treated as
+    one patient (if they are in fact different people, the cost is only a coarser split)."""
+    m = re.match(r"^(.*\d)[A-Za-z]+$", pid or "")
+    return m.group(1) if m else (pid or "")

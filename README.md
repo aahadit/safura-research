@@ -20,6 +20,7 @@ Open a notebook straight from this repo, then run all cells. Each notebook mount
 | 4 · Link to Figshare (patients, masks) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/02_figshare_link.ipynb) |
 | 5 · Splits and external screen | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03_splits_external.ipynb) |
 | 5b · Second copy detector, new external candidate (GPU) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03b_copy_detector_external.ipynb) |
+| 5c · Final split (split_v3) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03c_final_split.ipynb) |
 
 If GitHub is unreachable from Colab, upload this repo as `safura-research.zip` to
 `MyDrive/btf_work/code/` and set `CODE_SOURCE = "drive_zip"` in the notebook.
