@@ -134,3 +134,26 @@ def copy_tree(src: Path, dst: Path) -> Path:
         shutil.rmtree(dst)
     shutil.copytree(src, dst)
     return dst
+
+
+def adopt_upload(data: bytes, dest: Path, bytes: int | None = None, sha256: str | None = None,
+                 inner_suffix: str | None = None) -> Path:
+    """Save a file the user downloaded by hand (e.g. when a host refuses scripted downloads) as `dest`,
+    after checking it against the pinned size and SHA-256. If the upload is a wrapper zip (such as
+    Mendeley's "Download All"), the member whose name ends with `inner_suffix` is taken instead."""
+    import hashlib
+    import io
+    import zipfile
+
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    candidates = [data]
+    if inner_suffix and zipfile.is_zipfile(io.BytesIO(data)):
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            candidates += [z.read(m) for m in z.namelist() if m.endswith(inner_suffix)]
+    for c in candidates:
+        if (bytes is None or len(c) == bytes) and (sha256 is None or hashlib.sha256(c).hexdigest() == sha256):
+            dest.write_bytes(c)
+            verify(dest, bytes, sha256)
+            return dest
+    raise ChecksumError(f"the uploaded file does not match the pinned {dest.name} (size {bytes}, SHA-256 {sha256})")

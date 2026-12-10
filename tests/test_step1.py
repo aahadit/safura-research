@@ -173,3 +173,20 @@ def test_end_to_end_offline(tmp_path):
         fetch(name, cfg, layout)
     after = json.loads(write_versions(recs, layout, src_cfg).read_text())["manifest_sha256"]
     assert before == after
+
+
+def test_adopt_upload_plain_and_wrapped(tmp_path):
+    import hashlib, io, zipfile
+    import pytest
+    from btf.download import ChecksumError, adopt_upload
+    payload = b"zip-bytes-of-the-dataset" * 10
+    sha = hashlib.sha256(payload).hexdigest()
+    p = adopt_upload(payload, tmp_path / "a" / "data.zip", bytes=len(payload), sha256=sha, inner_suffix="Data Set.zip")
+    assert p.read_bytes() == payload
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("82mtzd8x72-3/Data Set.zip", payload)
+    q = adopt_upload(buf.getvalue(), tmp_path / "b" / "data.zip", bytes=len(payload), sha256=sha, inner_suffix="Data Set.zip")
+    assert q.read_bytes() == payload
+    with pytest.raises(ChecksumError):
+        adopt_upload(b"other", tmp_path / "c" / "data.zip", bytes=len(payload), sha256=sha)

@@ -1,15 +1,18 @@
 # Added 10 Dec 2026, after notebook 03 found that PMRAM (69-100% per class) and BDNeuro-MRI v8 (80-89%)
 # are mostly copies of Kaggle images. Kept in its own file so data_sources.yaml, whose SHA-256 is recorded
 # in the Gate 1 data_versions.json, stays unchanged. Checked 10 Dec 2026 against the Mendeley public API.
+# Mendeley refused the scripted download from Colab (HTTP 403, 10 Dec 2026), so notebook 03b falls back to a
+# file the user downloads in the browser; it is accepted only if its size and SHA-256 match the values below.
 
 jamil_mri_v3:
   role: external test candidate (third)
   host: mendeley
   dataset_id: 82mtzd8x72
   dataset_version: 3                # published 14 Jul 2026; CC BY 4.0; Daffodil International University
+  page: https://data.mendeley.com/datasets/82mtzd8x72/3
   title: "Multi-Class Brain Tumor MRI Dataset: Glioma, Healthy Brain, Meningioma, and Pituitary Macroadenoma"
   # The page says only "verified clinical sources"; no hospital, country or source dataset is named.
   files:
-    - {name: Brain_Cancer_MRI_Dataset.zip, url: "https://data.mendeley.com/public-files/datasets/82mtzd8x72/files/091ba57a-ed38-4fc2-9198-0e22ecff87aa/file_downloaded", bytes: 17695985, sha256: 3179d61169ed3e23717bfe78838a7feaeb6fb8e259546fbb45cf297feee98106}
+    - {name: Brain_Cancer_MRI_Dataset.zip, original_name: "Brain Cancer MRI Dataset.zip", url: "https://data.mendeley.com/public-files/datasets/82mtzd8x72/files/091ba57a-ed38-4fc2-9198-0e22ecff87aa/file_downloaded", bytes: 17695985, sha256: 3179d61169ed3e23717bfe78838a7feaeb6fb8e259546fbb45cf297feee98106}
   expected_counts:
     all: {glioma: 300, meningioma: 300, notumor: 300, pituitary: 300}
