@@ -306,3 +306,22 @@ def corr_at(i: np.ndarray, j: np.ndarray, U: np.ndarray, transforms: np.ndarray,
             k = idx[s:s + batch]
             out[k] = np.einsum("nxy,nxy->n", U[i[k]], _apply_batch(U[j[k]], name))
     return out
+
+
+def min_hamming(i: np.ndarray, j: np.ndarray, hashes: np.ndarray) -> np.ndarray:
+    """Smallest pHash distance between image i (as stored) and image j under any of its 8 flips/rotations."""
+    x = np.bitwise_xor(hashes[i, 0][:, None], hashes[j, :])
+    bits = np.unpackbits(x.astype(">u8").view(np.uint8).reshape(len(i), x.shape[1], 8), axis=2)
+    return bits.sum(2).min(1).astype(int)
+
+
+def capped_pairs(hashes: np.ndarray, max_dist: int, cap: int) -> tuple[pd.DataFrame, int]:
+    """Candidate pairs within one hash set at distance <= max_dist; if more than `cap`, the distance is
+    lowered until they fit. Returns (pairs, distance used)."""
+    p = candidate_pairs(hashes[:, 0], hashes, max_dist=max_dist, same=True)
+    used = max_dist
+    if len(p) > cap:
+        cum = p["hamming"].value_counts().sort_index().cumsum()
+        used = int(cum[cum <= cap].index.max())
+        p = p[p["hamming"] <= used]
+    return p.reset_index(drop=True), used

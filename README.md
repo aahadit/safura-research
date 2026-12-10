@@ -16,7 +16,7 @@ Open a notebook straight from this repo, then run all cells. Each notebook mount
 | --- | --- |
 | 1 · Setup and download | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/00_setup_download.ipynb) |
 | 2–3 · Audit and duplicates | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/01_audit_dedup.ipynb) |
-| 2–3 · Duplicate diagnostics (one-off, sets the rule) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/01b_dedup_diagnostics.ipynb) |
+| 2–3 · Duplicate diagnostics (one-off, run 10 Dec; not needed again) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/01b_dedup_diagnostics.ipynb) |
 
 If GitHub is unreachable from Colab, upload this repo as `safura-research.zip` to
 `MyDrive/btf_work/code/` and set `CODE_SOURCE = "drive_zip"` in the notebook.
@@ -33,6 +33,7 @@ src/btf/                    all logic; notebooks only call it
   dedup.py                  Steps 2-3: pixel digests, pHash (8 flips/rotations), NCC, groups, cleaning
   audit.py                  Step 2: per-class image statistics and the metadata shortcut probe
   preprocess.py             head crop (Otsu head mask, margin, centred square)
+  sheets.py                 image sheets of duplicate pairs for checking by eye
 scripts/count_params.py     parameter counts of the L0-L4 ladder
 tests/                      offline tests (pytest)
 notebooks/                  one notebook per step (00, 01 so far)

@@ -64,3 +64,14 @@ def test_head_touching_border_crops_like_framed_head():
     framed = head(tex, canvas=(320, 300), top_left=(60, 70), axes=(90, 85))
     a, b = brain_square(tight, 128), brain_square(framed, 128)
     assert np.abs(a.astype(int) - b.astype(int)).mean() < 4
+
+
+def test_min_hamming_matches_candidate_pairs_and_cap():
+    from btf import dedup
+    rng = np.random.default_rng(0)
+    H = rng.integers(0, 2**63, size=(40, 8), dtype=np.uint64)
+    H[1] = H[0]; H[2, 3] = H[0, 0]          # an exact copy and a flipped copy of image 0
+    p = dedup.candidate_pairs(H[:, 0], H, max_dist=64, same=True)
+    assert (dedup.min_hamming(p.i.to_numpy(), p.j.to_numpy(), H) == p.hamming.to_numpy()).all()
+    q, used = dedup.capped_pairs(H, 64, cap=5)
+    assert len(q) <= 5 and q.hamming.max() <= used and {(0, 1), (0, 2)} <= set(zip(q.i, q.j))
