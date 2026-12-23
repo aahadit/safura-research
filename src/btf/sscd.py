@@ -38,20 +38,24 @@ def load_model(path: Path, device: str):
     return torch.jit.load(str(path), map_location=device).eval()
 
 
-def _crop(path: Path, size: int) -> np.ndarray:
+def _crop(path: Path, size: int, crop: str = "v1") -> np.ndarray:
     with Image.open(path) as im:
-        return brain_square(np.asarray(im.convert("L")), size=size)
+        gray = np.asarray(im.convert("L"))
+    if crop == "v2":
+        from .headcrop import crop_and_mask
+        return np.asarray(Image.fromarray(crop_and_mask(gray)[0]).resize((size, size), Image.LANCZOS))
+    return brain_square(gray, size=size)
 
 
 def descriptors(model, root: Path, relpaths: list[str], size: int = 288, transforms=("id",), batch: int = 64,
-                device: str = "cuda", workers: int = 4, progress=None) -> np.ndarray:
+                device: str = "cuda", workers: int = 4, progress=None, crop: str = "v1") -> np.ndarray:
     """(n, len(transforms), D) float16, L2-normalised; transforms are applied to the head crop."""
     import torch
     root = Path(root)
     out = None
     with ThreadPoolExecutor(workers) as ex:
         for s in range(0, len(relpaths), batch):
-            sq = np.stack(list(ex.map(lambda r: _crop(root / r, size), relpaths[s:s + batch])))
+            sq = np.stack(list(ex.map(lambda r: _crop(root / r, size, crop), relpaths[s:s + batch])))
             for t_i, t in enumerate(transforms):
                 x = _apply_batch(sq, t).astype(np.float32) / 255.0
                 x = (np.repeat(x[:, None], 3, axis=1) - MEAN[None, :, None, None]) / STD[None, :, None, None]

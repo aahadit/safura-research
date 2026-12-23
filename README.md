@@ -22,6 +22,7 @@ Open a notebook straight from this repo, then run all cells. Each notebook mount
 | 5b · Second copy detector, new external candidate (GPU) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03b_copy_detector_external.ipynb) |
 | 5c · Final split (split_v3) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03c_final_split.ipynb) |
 | 6–7 · Preprocessing, models, pilot (GPU) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/04_build_pilot.ipynb) |
+| 5d · Repaired head crop: re-check copies and units, rebuild training images (GPU) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03d_fix_headcrop.ipynb) |
 | 8 · Tune the recipe on L1 (GPU, 3–4 h, resumable) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/05_tune.ipynb) |
 
 If GitHub is unreachable from Colab, upload this repo as `safura-research.zip` to
@@ -48,6 +49,7 @@ src/btf/                    all logic; notebooks only call it
   models.py                 the ablation ladder L0-L4 (custom SE and gate layers)
   train.py                  two-stage training recipe; resumable runner, one process per run
   run_one.py                trains one run (called by the runner)
+  headcrop.py               head crop version 2 (from notebook 03d on; ported from aahadit/ahad-research)
 scripts/count_params.py     parameter counts of the L0-L4 ladder
 tests/                      offline tests (pytest)
 notebooks/                  one notebook per step (00, 01 so far)

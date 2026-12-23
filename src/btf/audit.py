@@ -84,13 +84,14 @@ def shortcut_probe(df: pd.DataFrame, seed: int = 2026, folds: int = 5, features:
 IMAGE_FEATURES = ["mean", "std", "dark_frac", "p05", "p50", "p95", "head_frac", "head_aspect"]
 
 
-def image_features(X: np.ndarray) -> pd.DataFrame:
+def image_features(X: np.ndarray, mask_fn=None) -> pd.DataFrame:
     """Simple per-image statistics of preprocessed 224 x 224 images (what a shortcut could still use after
     cropping: overall brightness and contrast, how much of the square the head fills, its aspect)."""
     from .preprocess import head_mask
+    mask_fn = mask_fn or (lambda a: head_mask(a, sigma=1.0))
     rows = []
     for a in X:
-        m = head_mask(a, sigma=1.0)
+        m = mask_fn(a)
         ys, xs = np.nonzero(m)
         h = (ys.max() - ys.min() + 1) if len(ys) else 1
         w = (xs.max() - xs.min() + 1) if len(xs) else 1

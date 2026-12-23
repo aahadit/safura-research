@@ -37,6 +37,28 @@ def prepare(root: Path, relpaths: list[str], size: int = IMG, normalize: bool = 
     return out
 
 
+def prepare_v2(root: Path, relpaths: list[str], size: int = IMG, workers: int = 4, progress=None):
+    """Version-2 head crop and standardisation (btf.headcrop, from notebook 03d on).
+    Returns (standardised images, crop-only images, crop info), each image uint8 (size, size)."""
+    import pandas as pd
+    from . import headcrop
+
+    def one(r):
+        with Image.open(Path(root) / r) as im:
+            return headcrop.preprocess(np.asarray(im.convert("L")), size)
+
+    X = np.zeros((len(relpaths), size, size), np.uint8)
+    C = np.zeros_like(X)
+    info = []
+    with ThreadPoolExecutor(workers) as ex:
+        for k, (std, crop, inf) in enumerate(ex.map(one, relpaths)):
+            X[k], C[k] = std, crop
+            info.append(inf)
+            if progress and k % 500 == 0:
+                progress(k, len(relpaths))
+    return X, C, pd.DataFrame(info)
+
+
 def augmenter(seed: int):
     import keras
     from keras import layers

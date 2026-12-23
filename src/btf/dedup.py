@@ -246,7 +246,41 @@ def crop_features(root: Path, relpaths: list[str], size: int = 128, workers: int
     return sq, hashes
 
 
-def unit_maps(sq: np.ndarray, kind: str) -> np.ndarray:
+def _crop_one_v2(path: Path, size: int):
+    from . import headcrop
+    from .preprocess import brain_bbox
+    with Image.open(path) as im:
+        gray = np.asarray(im.convert("L"))
+    sq, m, info = headcrop.crop_and_mask(gray)
+    sq_r = np.asarray(Image.fromarray(sq).resize((size, size), Image.LANCZOS))
+    m_r = np.asarray(Image.fromarray(m.astype(np.uint8) * 255).resize((size, size), Image.NEAREST)) > 0
+    g64 = np.asarray(Image.fromarray(sq_r).resize((64, 64), Image.LANCZOS))
+    hashes = [_phash64(np.ascontiguousarray(_apply(g64, t))) for t in TRANSFORMS]
+    y0, y1, x0, x1 = brain_bbox(np.pad(gray, 5))          # what the old crop (version 1) kept
+    info["old_area_share"] = (y1 - y0) * (x1 - x0) / ((gray.shape[0] + 10) * (gray.shape[1] + 10))
+    return sq_r, m_r, hashes, info
+
+
+def crop_features_v2(root: Path, relpaths: list[str], size: int = 128, workers: int = 4, progress=None):
+    """As crop_features, with the version-2 head crop (btf.headcrop). Returns (sq, masks, hashes, info) where
+    info has crop_area_share and crop_aspect of the new crop and old_area_share of the version-1 crop."""
+    import pandas as pd
+    root = Path(root)
+    sq = np.zeros((len(relpaths), size, size), dtype=np.uint8)
+    masks = np.zeros((len(relpaths), size, size), dtype=bool)
+    hashes = np.zeros((len(relpaths), len(TRANSFORMS)), dtype=np.uint64)
+    info = []
+    with ThreadPoolExecutor(workers) as ex:
+        futures = [ex.submit(_crop_one_v2, root / r, size) for r in relpaths]
+        for k, f in enumerate(futures):
+            sq[k], masks[k], hashes[k], inf = f.result()
+            info.append(inf)
+            if progress and k % 500 == 0:
+                progress(k, len(relpaths))
+    return sq, masks, hashes, pd.DataFrame(info)
+
+
+def unit_maps(sq: np.ndarray, kind: str, masks: np.ndarray | None = None) -> np.ndarray:
     """Zero-mean, unit-norm maps (n, S, S) float32 of the inside of the head only.
 
     'rank': rank of each pixel's intensity among the head's pixels (so brightness and
@@ -254,14 +288,15 @@ def unit_maps(sq: np.ndarray, kind: str) -> np.ndarray:
     'grad': Sobel gradient magnitude, 3 px inside the head outline (the outline itself
             is shared by nearly every slice and would dominate).
     Pixels outside are set to the inside mean, so after centring they contribute nothing
-    and two heads are compared on their interiors.
+    and two heads are compared on their interiors. `masks` (from crop_features_v2) replaces the
+    version-1 head mask, which on bright-tumor images could select the tumor only.
     """
     from scipy import ndimage
     from scipy.stats import rankdata
     from .preprocess import head_mask
     out = np.empty(sq.shape, dtype=np.float32)
     for k, a in enumerate(sq):
-        m = head_mask(a, sigma=1.0)
+        m = masks[k] if masks is not None else head_mask(a, sigma=1.0)
         if m.sum() < 0.05 * m.size:
             m = np.ones_like(m)
         if kind == "rank":

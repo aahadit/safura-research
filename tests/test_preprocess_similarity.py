@@ -75,3 +75,32 @@ def test_min_hamming_matches_candidate_pairs_and_cap():
     assert (dedup.min_hamming(p.i.to_numpy(), p.j.to_numpy(), H) == p.hamming.to_numpy()).all()
     q, used = dedup.capped_pairs(H, 64, cap=5)
     assert len(q) <= 5 and q.hamming.max() <= used and {(0, 1), (0, 2)} <= set(zip(q.i, q.j))
+
+
+def _tight_bright_tumor(scale=0.35):
+    tex = scale * field(11)
+    img = head(tex, canvas=(200, 186), top_left=(2, 2), axes=(98, 91)).astype(float)
+    yy, xx = np.mgrid[:200, :186]
+    img[((yy - 120) / 30) ** 2 + ((xx - 120) / 26) ** 2 <= 1] = 250
+    return img.astype(np.uint8)
+
+
+def test_headcrop_v2_keeps_head_where_v1_kept_tumor():
+    from btf import headcrop, preprocess
+    img = _tight_bright_tumor()
+    y0, y1, x0, x1 = preprocess.brain_bbox(img)
+    assert (y1 - y0) * (x1 - x0) / img.size < 0.3            # the old crop keeps the tumor only
+    std, crop, info = headcrop.preprocess(img, 128)
+    assert info["crop_area_share"] > 0.9                      # the new crop keeps the head
+    inside = headcrop.head_mask(crop) & (crop < 200)          # brain, not tumor
+    assert np.median(std[inside]) > 30                        # and the brain is not blackened
+
+
+def test_crop_features_v2_reports_old_and_new(tmp_path):
+    from btf import dedup
+    Image.fromarray(_tight_bright_tumor()).save(tmp_path / "a.png")
+    sq, m, h, info = dedup.crop_features_v2(tmp_path, ["a.png"], size=64)
+    assert sq.shape == (1, 64, 64) and m[0].mean() > 0.5 and h.shape == (1, 8)
+    assert info.old_area_share[0] < 0.3 and info.crop_area_share[0] > 0.9
+    U = dedup.unit_maps(sq, "rank", masks=m)
+    assert abs(np.linalg.norm(U[0]) - 1) < 1e-5
