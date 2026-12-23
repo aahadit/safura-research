@@ -23,6 +23,7 @@ Open a notebook straight from this repo, then run all cells. Each notebook mount
 | 5c · Final split (split_v3) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03c_final_split.ipynb) |
 | 6–7 · Preprocessing, models, pilot (GPU) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/04_build_pilot.ipynb) |
 | 5d · Repaired head crop: re-check copies and units, rebuild training images (GPU) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03d_fix_headcrop.ipynb) |
+| 5e · Add the sister study's copy groups to the split (CPU) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03e_join_sister_units.ipynb) |
 | 8 · Tune the recipe on L1 (GPU, 3–4 h, resumable) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/05_tune.ipynb) |
 
 If GitHub is unreachable from Colab, upload this repo as `safura-research.zip` to
