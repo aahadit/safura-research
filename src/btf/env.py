@@ -102,3 +102,45 @@ def relock(protocol_dir: Path, reason: str) -> dict:
     with open(protocol_dir / "env_relock_log.txt", "a") as f:
         f.write(line)
     return now
+
+
+# Decision of 25 Dec 2026 (PROTOCOL.md): TensorFlow 2.21 installed over Colab's 2.22 could not see the GPU, so the
+# lock moves ONCE from TF 2.21 / Keras 3.13 to Colab's TF 2.22 / Keras 3.15, only while no study training run has
+# finished. Notebook 04's 2+2-epoch pilot (runs/pilot_*) trained no model used in the study and does not count.
+RELOCK_FROM = {"tensorflow": "2.21", "keras": "3.13"}
+RELOCK_TO = {"tensorflow": "2.22", "keras": "3.15"}
+
+
+def training_check(protocol_dir: Path, logs_dir: Path, runs_dir: Path) -> dict:
+    """Environment check for notebooks that train. Returns the lock; raises SystemExit with the reason otherwise.
+    Lives in the package (pulled fresh by every notebook run), so an old copy of a notebook still gets this logic."""
+    lock, diffs = lock_or_check(protocol_dir, logs_dir)
+    now = capture()["packages"]
+    print("environment check (btf.env.training_check, 25 Dec 2026 version)")
+    print("  lock:", {p: lock["packages"].get(p) for p in LOCKED}, "| this session:", {p: now.get(p) for p in LOCKED})
+    if not diffs:
+        print("Environment matches the lock.")
+        return lock
+    done = sorted(runs_dir.rglob("DONE")) if runs_dir.exists() else []
+    pilots = [p.parent.name for p in done if p.parent.name.startswith("pilot_")]
+    study = [p.parent.name for p in done if not p.parent.name.startswith("pilot_")]
+    names = {d.split(":")[0] for d in diffs}
+    reasons = []
+    if not names <= set(RELOCK_TO):
+        reasons.append(f"other packages differ: {sorted(names - set(RELOCK_TO))}")
+    if any(major_minor(lock["packages"].get(p)) != v for p, v in RELOCK_FROM.items()):
+        reasons.append("the lock is not the 25 Nov one (TF 2.21 / Keras 3.13)")
+    if any(major_minor(now.get(p)) != v for p, v in RELOCK_TO.items()):
+        reasons.append("this session does not have Colab's TF 2.22 / Keras 3.15")
+    if study:
+        reasons.append(f"{len(study)} study training runs have finished: {study[:5]}")
+    print("  differences:", *diffs, sep="\n    ")
+    if pilots:
+        print("  pilot runs (ignored):", pilots)
+    if reasons:
+        print("  the lock cannot move:", *reasons, sep="\n    ")
+        raise SystemExit("This notebook trains models, so the versions must match the lock. "
+                         "Send Claude the lines above.")
+    new = relock(protocol_dir, "decision 25 Dec 2026: TF 2.21 could not use Colab's GPU; moved before any training")
+    print("Environment lock moved (planned, before any training). Environment matches the lock.")
+    return new
