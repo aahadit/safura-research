@@ -145,11 +145,14 @@ def set_aside_stale_runs(runs_dir: Path, cache_sha256: str, protocol_dir: Path) 
     return moved
 
 
-def training_check(protocol_dir: Path, logs_dir: Path, runs_dir: Path, cache_sha256: str) -> dict:
+def training_check(protocol_dir: Path, logs_dir: Path, runs_dir: Path, cache_sha256: str | None = None) -> dict:
     """Environment check for notebooks that train. Returns the lock; raises SystemExit with the reason otherwise.
     Lives in the package (pulled fresh by every notebook run), so an old copy of a notebook still gets this logic.
     First moves aside finished runs trained on an older image cache (they are not study results)."""
     print("environment check (btf.env.training_check, 25 Dec 2026 version b)")
+    if cache_sha256 is None:     # older copies of the notebooks do not pass it: the current training cache (03e)
+        summary = protocol_dir.parent / "data" / "manifests" / "step5e_summary.json"
+        cache_sha256 = json.loads(summary.read_text())["cache"]["sha256"]
     moved = set_aside_stale_runs(runs_dir, cache_sha256, protocol_dir)
     if moved:
         print("  finished runs trained on an older image cache, moved to runs_superseded/ (not study results):",
