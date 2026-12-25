@@ -25,6 +25,7 @@ Open a notebook straight from this repo, then run all cells. Each notebook mount
 | 5d · Repaired head crop: re-check copies and units, rebuild training images (GPU) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03d_fix_headcrop.ipynb) |
 | 5e · Add the sister study's copy groups to the split (CPU) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/03e_join_sister_units.ipynb) |
 | 8 · Tune the recipe on L1 (GPU, 3–4 h, resumable) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/05_tune.ipynb) |
+| 9 · Train all models: 6 variants × 5 seeds + L1/L4 × 5 CV folds (GPU, several sessions) | [Open in Colab](https://colab.research.google.com/github/aahadit/safura-research/blob/main/notebooks/06_train.ipynb) |
 
 If GitHub is unreachable from Colab, upload this repo as `safura-research.zip` to
 `MyDrive/btf_work/code/` and set `CODE_SOURCE = "drive_zip"` in the notebook.
