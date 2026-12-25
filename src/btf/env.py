@@ -111,12 +111,51 @@ RELOCK_FROM = {"tensorflow": "2.21", "keras": "3.13"}
 RELOCK_TO = {"tensorflow": "2.22", "keras": "3.15"}
 
 
-def training_check(protocol_dir: Path, logs_dir: Path, runs_dir: Path) -> dict:
+def set_aside_stale_runs(runs_dir: Path, cache_sha256: str, protocol_dir: Path) -> list[str]:
+    """Move finished runs that were trained on another image cache (an older crop or split) out of runs/, into
+    runs_superseded/, so that the resumable runner never reads them back as results. Nothing is deleted; each move
+    is logged in protocol/superseded_runs.txt. Pilot runs (runs/pilot_*) stay where they are."""
+    import shutil
+    moved = []
+    if not runs_dir.exists():
+        return moved
+    dest_root = runs_dir.parent / "runs_superseded"
+    for done in sorted(runs_dir.rglob("DONE")):
+        run = done.parent
+        if run.name.startswith("pilot_"):
+            continue
+        try:
+            sha = json.loads((run / "run.json").read_text()).get("cache_sha256")
+        except Exception:
+            sha = None
+        if sha == cache_sha256:
+            continue
+        dest_root.mkdir(parents=True, exist_ok=True)
+        dest = dest_root / run.name
+        k = 1
+        while dest.exists():
+            dest = dest_root / f"{run.name}_{k}"
+            k += 1
+        shutil.move(str(run), str(dest))
+        stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with open(protocol_dir / "superseded_runs.txt", "a") as f:
+            f.write(f"{stamp}  {run.name} -> runs_superseded/{dest.name}  (trained on cache {str(sha)[:12]}, "
+                    f"current {cache_sha256[:12]})\n")
+        moved.append(f"{run.name} (cache {str(sha)[:12]})")
+    return moved
+
+
+def training_check(protocol_dir: Path, logs_dir: Path, runs_dir: Path, cache_sha256: str) -> dict:
     """Environment check for notebooks that train. Returns the lock; raises SystemExit with the reason otherwise.
-    Lives in the package (pulled fresh by every notebook run), so an old copy of a notebook still gets this logic."""
+    Lives in the package (pulled fresh by every notebook run), so an old copy of a notebook still gets this logic.
+    First moves aside finished runs trained on an older image cache (they are not study results)."""
+    print("environment check (btf.env.training_check, 25 Dec 2026 version b)")
+    moved = set_aside_stale_runs(runs_dir, cache_sha256, protocol_dir)
+    if moved:
+        print("  finished runs trained on an older image cache, moved to runs_superseded/ (not study results):",
+              *moved, sep="\n    ")
     lock, diffs = lock_or_check(protocol_dir, logs_dir)
     now = capture()["packages"]
-    print("environment check (btf.env.training_check, 25 Dec 2026 version)")
     print("  lock:", {p: lock["packages"].get(p) for p in LOCKED}, "| this session:", {p: now.get(p) for p in LOCKED})
     if not diffs:
         print("Environment matches the lock.")
