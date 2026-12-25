@@ -50,8 +50,11 @@ def capture() -> dict:
     }
 
 
-def _major_minor(v: str | None) -> str | None:
+def major_minor(v: str | None) -> str | None:
     return ".".join(v.split(".")[:2]) if v else None
+
+
+_major_minor = major_minor
 
 
 def compare(lock: dict, now: dict) -> list[str]:
@@ -82,3 +85,20 @@ def lock_or_check(protocol_dir: Path, logs_dir: Path) -> tuple[dict, list[str]]:
         return now, []
     lock = json.loads(lock_path.read_text())
     return lock, compare(lock, now)
+
+
+def relock(protocol_dir: Path, reason: str) -> dict:
+    """Replace the lock with this session's environment. The old lock is kept as env_lock_until_<date>.json and
+    the change is appended to env_relock_log.txt. Only for a decision logged in PROTOCOL.md, before any training
+    run has finished (the caller checks that)."""
+    lock_path = protocol_dir / "env_lock.json"
+    old = json.loads(lock_path.read_text())
+    now = capture()
+    keep = protocol_dir / f"env_lock_until_{now['utc'][:10]}.json"
+    keep.write_text(json.dumps(old, indent=2))
+    lock_path.write_text(json.dumps(now, indent=2))
+    line = (f"{now['utc']}  " + ", ".join(f"{p} {old['packages'].get(p)} -> {now['packages'].get(p)}" for p in LOCKED)
+            + f"  | {reason}\n")
+    with open(protocol_dir / "env_relock_log.txt", "a") as f:
+        f.write(line)
+    return now

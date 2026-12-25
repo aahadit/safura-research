@@ -1,5 +1,6 @@
-# Training notebooks pin TensorFlow and Keras to the versions in protocol/env_lock.json (recorded 25 Nov 2026 on Colab).
-# Colab later moved to TensorFlow 2.22.0 and Keras 3.15.1. TensorFlow 2.21.0 and 2.22.0 both use CUDA 12 and cuDNN 9
-# (PyPI metadata of their and-cuda extras), so 2.21.0 runs on Colab's GPU libraries. NumPy still matches the lock.
-tensorflow==2.21.0
-keras==3.13.2
+# Training notebooks pin TensorFlow and Keras to the versions in protocol/env_lock.json.
+# 25 Dec 2026: TensorFlow 2.21.0 installed over Colab's 2.22.0 could not see the GPU, so before any training the
+# lock moved to Colab's own versions (see PROTOCOL.md). On today's Colab these lines install nothing; they matter
+# only if Colab moves on during the study.
+tensorflow==2.22.0
+keras==3.15.1
